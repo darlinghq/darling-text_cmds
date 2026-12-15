@@ -34,19 +34,6 @@
  * SUCH DAMAGE.
  */
 
-#include <sys/cdefs.h>
-__FBSDID("$FreeBSD$");
-
-#ifndef lint
-static const char copyright[] =
-"@(#) Copyright (c) 1992, 1993\n\
-	The Regents of the University of California.  All rights reserved.\n";
-#endif
-
-#ifndef lint
-static const char sccsid[] = "@(#)main.c	8.2 (Berkeley) 1/3/94";
-#endif
-
 #include <sys/types.h>
 #include <sys/mman.h>
 #include <sys/param.h>
@@ -121,25 +108,39 @@ u_long linenum;
 
 static void add_compunit(enum e_cut, char *);
 static void add_file(char *);
-static void usage(void);
+static void usage(void) __dead2;
 
 int
 main(int argc, char *argv[])
 {
-	int c, fflag;
+	int c, fflag, fflagstdin;
 	char *temp_arg;
 
 	(void) setlocale(LC_ALL, "");
 
 	fflag = 0;
+	fflagstdin = 0;
 	inplace = NULL;
 
+#ifdef __APPLE__
+	while ((c = getopt(argc, argv, "EHI:ae:f:i:lnru")) != -1)
+#else
 	while ((c = getopt(argc, argv, "EI:ae:f:i:lnru")) != -1)
+#endif
 		switch (c) {
 		case 'r':		/* Gnu sed compat */
 		case 'E':
+#ifdef __APPLE__
+			rflags |= REG_EXTENDED;
+#else
 			rflags = REG_EXTENDED;
+#endif
 			break;
+#ifdef __APPLE__
+		case 'H':
+			rflags |= REG_ENHANCED;
+			break;
+#endif
 		case 'I':
 			inplace = optarg;
 			ispan = 1;	/* span across input files */
@@ -149,14 +150,14 @@ main(int argc, char *argv[])
 			break;
 		case 'e':
 			eflag = 1;
-			if ((temp_arg = malloc(strlen(optarg) + 2)) == NULL)
-				err(1, "malloc");
-			strcpy(temp_arg, optarg);
-			strcat(temp_arg, "\n");
+			if (asprintf(&temp_arg, "%s\n", optarg) == -1)
+				err(1, "asprintf");
 			add_compunit(CU_STRING, temp_arg);
 			break;
 		case 'f':
 			fflag = 1;
+			if (strcmp(optarg, "-") == 0)
+				fflagstdin = 1;
 			add_compunit(CU_FILE, optarg);
 			break;
 		case 'i':
@@ -183,7 +184,9 @@ main(int argc, char *argv[])
 
 	/* First usage case; script is the first arg */
 	if (!eflag && !fflag && *argv) {
-		add_compunit(CU_STRING, *argv);
+		if (asprintf(&temp_arg, "%s\n", *argv) == -1)
+			err(1, "asprintf");
+		add_compunit(CU_STRING, temp_arg);
 		argv++;
 	}
 
@@ -193,6 +196,8 @@ main(int argc, char *argv[])
 	if (*argv)
 		for (; *argv; argv++)
 			add_file(*argv);
+	else if (fflagstdin)
+		exit(rval);
 	else
 		add_file(NULL);
 	process();
@@ -206,8 +211,13 @@ static void
 usage(void)
 {
 	(void)fprintf(stderr,
+#ifdef __APPLE__
+	    "usage: %s script [-EHalnru] [-i extension] [file ...]\n"
+	    "\t%s [-EHalnu] [-i extension] [-e script] ... [-f script_file]"
+#else
 	    "usage: %s script [-Ealnru] [-i extension] [file ...]\n"
 	    "\t%s [-Ealnu] [-i extension] [-e script] ... [-f script_file]"
+#endif
 	    " ... [file ...]\n", getprogname(), getprogname());
 	exit(1);
 }
@@ -236,9 +246,14 @@ again:
 		linenum = 0;
 		switch (script->type) {
 		case CU_FILE:
-			if ((f = fopen(script->s, "r")) == NULL)
-				err(1, "%s", script->s);
-			fname = script->s;
+			if (strcmp(script->s, "-") == 0) {
+				f = stdin;
+				fname = "stdin";
+			} else {
+				if ((f = fopen(script->s, "r")) == NULL)
+				        err(1, "%s", script->s);
+				fname = script->s;
+			}
 			state = ST_FILE;
 			goto again;
 		case CU_STRING:
@@ -252,7 +267,15 @@ again:
 			state = ST_STRING;
 			goto again;
 		default:
+#ifdef __APPLE__
+			/*
+			 * rdar://problem/75696108 -- FreeBSD has __unreachable() defined
+			 * as follows in sys/cdefs.h.
+			 */
 			__builtin_unreachable();
+#else
+			__unreachable();
+#endif
 		}
 	case ST_FILE:
 		if ((p = fgets(buf, n, f)) != NULL) {

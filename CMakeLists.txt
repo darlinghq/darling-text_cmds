@@ -29,7 +29,7 @@ add_darling_executable(column column/column.c)
 add_darling_executable(comm comm/comm.c)
 add_darling_executable(csplit csplit/csplit.c)
 add_darling_executable(cut cut/cut.c)
-add_darling_executable(ed ed/buf.c ed/cbc.c ed/glbl.c ed/io.c ed/main.c ed/re.c ed/sub.c ed/undo.c)
+add_darling_executable(ed ed/buf.c ed/glbl.c ed/io.c ed/main.c ed/re.c ed/sub.c ed/undo.c)
 add_darling_executable(expand expand/expand.c)
 add_darling_executable(fmt fmt/fmt.c)
 add_darling_executable(fold fold/fold.c)
@@ -37,7 +37,9 @@ add_darling_executable(head head/head.c)
 add_darling_executable(join join/join.c)
 add_darling_executable(lam lam/lam.c)
 add_darling_executable(look look/look.c)
-add_darling_executable(md5 md5/md5.c md5/commoncrypto.c)
+# Apple's md5/md5.c now uses libmd's <md5.h>/<sha1.h>; Darling ships no libmd, so the tool
+# is not built until that port exists.
+#add_darling_executable(md5 md5/md5.c)
 add_darling_executable(nl nl/nl.c)
 add_darling_executable(paste paste/paste.c)
 add_darling_executable(pr pr/egetopt.c pr/pr.c)
@@ -48,7 +50,6 @@ add_darling_executable(sed sed/compile.c sed/main.c sed/misc.c sed/process.c)
 add_darling_executable(sort
 	sort/bwstring.c
 	sort/coll.c
-	sort/commoncrypto.c
 	sort/file.c
 	sort/mem.c
 	sort/radixsort.c
@@ -78,7 +79,7 @@ install(TARGETS cat ed
 	DESTINATION libexec/darling/bin)
 install(TARGETS banner col colrm column comm
 	cut csplit expand fold fmt head
-	join lam look md5 nl paste pr rev rs
+	join lam look nl paste pr rev rs
 	sed sort split tail tr ul unexpand
 	uniq unvis vis wc
 	DESTINATION libexec/darling/usr/bin)
@@ -100,7 +101,6 @@ set(man1
 	join/join.1
 	lam/lam.1
 	look/look.1
-	md5/md5.1
 	nl/nl.1
 	paste/paste.1
 	pr/pr.1
