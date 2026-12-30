@@ -34,17 +34,13 @@
  */
 
 #include <sys/cdefs.h>
-__FBSDID("$FreeBSD$");
-
-#ifndef lint
-static const char sccsid[] = "@(#)process.c	8.6 (Berkeley) 4/20/94";
-#endif
 
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/ioctl.h>
 #include <sys/uio.h>
 
+#include <assert.h>
 #include <ctype.h>
 #include <err.h>
 #include <errno.h>
@@ -139,7 +135,7 @@ redirect:
 				psl = 0;
 				if (cp->a2 == NULL || lastaddr || lastline())
 					(void)fprintf(outfile, "%s", cp->t);
-				break;
+				goto new;
 			case 'd':
 				pd = 1;
 				goto new;
@@ -441,18 +437,47 @@ substitute(struct s_command *cp)
 		 * and at the end of the line, terminate.
 		 */
 		if (match[0].rm_so == match[0].rm_eo) {
-			if (*s == '\0' || *s == '\n')
-				slen = -1;
-			else
-				slen--;
-			if (*s != '\0') {
+			if (slen > 0) {
+#ifdef __APPLE__
+				int advance;
+
+				if (MB_CUR_MAX > 1) {
+					wchar_t wc;
+
+					/*
+					 * For multibyte encodings, advancing
+					 * one byte may put us in the middle of
+					 * an invalid sequence -- we really need
+					 * to advance one character.
+					 */
+					advance = mbtowc(&wc, s, slen);
+
+					/*
+					 * Advance shouldn't be able to be
+					 * negative here, we would have failed
+					 * the previous regexec(3).  It can't be
+					 * zero here, because we're in the NUL
+					 * byte check path.
+					 */
+					assert(advance > 0);
+				} else {
+					advance = 1;
+				}
+
+				cspace(&SS, s, advance, APPEND);
+				s += advance;
+				le += advance;
+				slen -= advance;
+#else
 			 	cspace(&SS, s++, 1, APPEND);
+				slen--;
 				le++;
-			}
+#endif
+			} else
+				slen = -1;
 			lastempty = 1;
 		} else
 			lastempty = 0;
-
 	} while (n >= 0 && slen >= 0 &&
 	    regexec_e(re, ps, REG_NOTBOL, 0, le, psl));
 

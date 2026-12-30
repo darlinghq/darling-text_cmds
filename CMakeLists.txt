@@ -22,6 +22,13 @@ include(InstallSymlink)
 set(BINARY_PACKAGING_MODE ON)
 
 add_darling_executable(banner banner/banner.c)
+add_darling_executable(bintrans
+	bintrans/apple_base64.c
+	bintrans/bintrans.c
+	bintrans/qp.c
+	bintrans/uudecode.c
+	bintrans/uuencode.c
+)
 add_darling_executable(cat cat/cat.c)
 add_darling_executable(col col/col.c)
 add_darling_executable(colrm colrm/colrm.c)
@@ -29,7 +36,7 @@ add_darling_executable(column column/column.c)
 add_darling_executable(comm comm/comm.c)
 add_darling_executable(csplit csplit/csplit.c)
 add_darling_executable(cut cut/cut.c)
-add_darling_executable(ed ed/buf.c ed/cbc.c ed/glbl.c ed/io.c ed/main.c ed/re.c ed/sub.c ed/undo.c)
+add_darling_executable(ed ed/buf.c ed/glbl.c ed/io.c ed/main.c ed/re.c ed/sub.c ed/undo.c)
 add_darling_executable(expand expand/expand.c)
 add_darling_executable(fmt fmt/fmt.c)
 add_darling_executable(fold fold/fold.c)
@@ -37,6 +44,7 @@ add_darling_executable(head head/head.c)
 add_darling_executable(join join/join.c)
 add_darling_executable(lam lam/lam.c)
 add_darling_executable(look look/look.c)
+# md5 is the previous release: the newer one needs libmd, which Darling lacks.
 add_darling_executable(md5 md5/md5.c md5/commoncrypto.c)
 add_darling_executable(nl nl/nl.c)
 add_darling_executable(paste paste/paste.c)
@@ -48,7 +56,6 @@ add_darling_executable(sed sed/compile.c sed/main.c sed/misc.c sed/process.c)
 add_darling_executable(sort
 	sort/bwstring.c
 	sort/coll.c
-	sort/commoncrypto.c
 	sort/file.c
 	sort/mem.c
 	sort/radixsort.c
@@ -70,20 +77,36 @@ add_darling_executable(unexpand unexpand/unexpand.c)
 add_darling_executable(uniq uniq/uniq.c)
 add_darling_executable(unvis unvis/unvis.c)
 add_darling_executable(vis vis/vis.c vis/foldit.c)
+# wc.c is the previous release: the newer one needs libxo, which Darling lacks.
 add_darling_executable(wc wc/wc.c)
 
 target_link_libraries(tr ncurses)
+# expand_number
+target_link_libraries(split util)
+target_link_libraries(tail util)
 
 install(TARGETS cat ed
 	DESTINATION libexec/darling/bin)
-install(TARGETS banner col colrm column comm
+install(TARGETS banner bintrans col colrm column comm
 	cut csplit expand fold fmt head
 	join lam look md5 nl paste pr rev rs
 	sed sort split tail tr ul unexpand
 	uniq unvis vis wc
 	DESTINATION libexec/darling/usr/bin)
 
+InstallSymlink(bintrans libexec/darling/usr/bin/base64)
+InstallSymlink(bintrans libexec/darling/usr/bin/uudecode)
+InstallSymlink(bintrans libexec/darling/usr/bin/uuencode)
+InstallSymlink(bintrans libexec/darling/usr/bin/b64decode)
+InstallSymlink(bintrans libexec/darling/usr/bin/b64encode)
+
 set(man1
+	bintrans/b64decode.1
+	bintrans/b64encode.1
+	bintrans/base64.1
+	bintrans/bintrans.1
+	bintrans/uudecode.1
+	bintrans/uuencode.1
 	cat/cat.1
 	col/col.1
 	colrm/colrm.1
@@ -119,5 +142,7 @@ set(man1
 )
 
 install(FILES ${man1} DESTINATION libexec/darling/usr/share/man/man1)
+
+install(FILES bintrans/uuencode.format.5 DESTINATION libexec/darling/usr/share/man/man5)
 
 install(FILES banner/banner.6 DESTINATION libexec/darling/usr/share/man/man6)
