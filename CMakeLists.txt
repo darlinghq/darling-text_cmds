@@ -87,9 +87,12 @@ target_link_libraries(tail util)
 
 install(TARGETS cat ed
 	DESTINATION libexec/darling/bin)
+# macOS has md5 in /sbin, where scripts call it by path; the link keeps /usr/bin/md5 working.
+install(TARGETS md5 DESTINATION libexec/darling/sbin)
+InstallSymlink(/sbin/md5 ${CMAKE_INSTALL_PREFIX}/libexec/darling/usr/bin/md5)
 install(TARGETS banner bintrans col colrm column comm
 	cut csplit expand fold fmt head
-	join lam look md5 nl paste pr rev rs
+	join lam look nl paste pr rev rs
 	sed sort split tail tr ul unexpand
 	uniq unvis vis wc
 	DESTINATION libexec/darling/usr/bin)
